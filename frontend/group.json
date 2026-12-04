@@ -1,0 +1,27 @@
+{
+  "_note": "PLACEHOLDER values from fictional IDs. Run: node scripts/derive-params.mjs <group> <id1> <id2>",
+  "placeholder": true,
+  "groupNumber": 3,
+  "kfupmIds": [
+    "202012340",
+    "202056780"
+  ],
+  "instCode": "e25d537b",
+  "institutionName": "KFUPM-e25d537b",
+  "assignedProgram": "Software Engineering",
+  "verificationFeeEth": "0.0001",
+  "networks": {
+    "31337": {
+      "name": "Hardhat local",
+      "explorer": "",
+      "rpcUrl": "http://127.0.0.1:8545",
+      "contractAddress": ""
+    },
+    "11155111": {
+      "name": "Sepolia",
+      "explorer": "https://sepolia.etherscan.io",
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "contractAddress": ""
+    }
+  }
+}

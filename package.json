@@ -1,0 +1,21 @@
+{
+  "name": "credential-verification",
+  "version": "1.0.0",
+  "scripts": {
+    "compile": "hardhat compile && node scripts/export-abi.js",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy-local.js --network localhost",
+    "params": "node scripts/derive-params.mjs",
+    "serve": "node scripts/serve.js 8080"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Decentralized Academic Credential Verification (ICS 440, Term 261)",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "ethers": "^6.17.0",
+    "hardhat": "^2.30.0"
+  }
+}

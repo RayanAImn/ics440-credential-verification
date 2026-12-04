@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Academic Credential Verification</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">Academic Credential Verification</div>
+      <div class="brand-sub">ICS 440, Term 261 &middot; <span id="hdrInstName">...</span></div>
+    </div>
+    <div class="wallet">
+      <span id="netBadge" class="badge">No network</span>
+      <span id="roleBadge" class="badge">Not connected</span>
+      <button id="btnConnect" class="primary">Connect MetaMask</button>
+    </div>
+  </header>
+
+  <div id="placeholderWarn" class="banner warn hidden">
+    These group parameters come from <b>fictional placeholder IDs</b>. Run
+    <code>node scripts/derive-params.mjs &lt;group&gt; &lt;id1&gt; &lt;id2&gt;</code> with your real KFUPM IDs before deploying.
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="deploy">1. Deployment</button>
+    <button class="tab" data-tab="issue">2. Institution</button>
+    <button class="tab" data-tab="verify">3. Verifier</button>
+    <button class="tab" data-tab="holder">4. Holder QR</button>
+  </nav>
+
+  <main>
+    <!-- ============================== DEPLOYMENT ============================== -->
+    <section id="tab-deploy" class="panel">
+      <div class="grid2">
+        <div class="card">
+          <h2>Deployed contract</h2>
+          <label>Contract address
+            <div class="row">
+              <input id="contractAddress" placeholder="0x..." spellcheck="false" />
+              <button id="btnLoadContract">Load</button>
+            </div>
+          </label>
+          <table class="kv" id="instInfo">
+            <tr><th>Network</th><td id="infoNetwork">-</td></tr>
+            <tr><th>Contract</th><td id="infoContract">-</td></tr>
+            <tr><th>Institution name</th><td id="infoName">-</td></tr>
+            <tr><th>instCode</th><td id="infoCode">-</td></tr>
+            <tr><th>Assigned program</th><td id="infoProgram">-</td></tr>
+            <tr><th>Institution wallet</th><td id="infoWallet">-</td></tr>
+            <tr><th>Verification fee</th><td id="infoFee">-</td></tr>
+            <tr><th>Issued / revoked</th><td id="infoCounts">-</td></tr>
+            <tr><th>Deploy block</th><td id="infoBlock">-</td></tr>
+          </table>
+          <div id="paramCheck" class="hint"></div>
+        </div>
+
+        <div class="card">
+          <h2>Group parameters (Section 5)</h2>
+          <p class="hint">Derived in the browser from the KFUPM IDs. The contract checks that the name equals <code>KFUPM-</code> + instCode.</p>
+          <div class="row">
+            <label class="grow">KFUPM IDs (comma separated)<input id="pIds" spellcheck="false" /></label>
+            <label style="width:110px">Group no.<input id="pGroup" type="number" min="0" /></label>
+          </div>
+          <table class="kv">
+            <tr><th>Sorted, concatenated</th><td id="pConcat" class="mono">-</td></tr>
+            <tr><th>keccak256</th><td id="pHash" class="mono small">-</td></tr>
+            <tr><th>instCode</th><td id="pCode" class="mono strong">-</td></tr>
+            <tr><th>Institution name</th><td id="pName" class="mono strong">-</td></tr>
+            <tr><th>Assigned program</th><td id="pProgram">-</td></tr>
+          </table>
+          <label>Verification fee (ETH)<input id="pFee" /></label>
+          <button id="btnDeploy" class="primary">Deploy new contract with these parameters</button>
+          <p class="hint">Deploying makes the connected MetaMask account the institution (registrar) wallet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== INSTITUTION ============================== -->
+    <section id="tab-issue" class="panel hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>Issue a credential</h2>
+          <p class="hint">Fictional data only. Raw data stays in this browser; only the salted hash and signature go on-chain.</p>
+          <div id="issueForm" class="form">
+            <label>Credential ID<input name="credentialId" spellcheck="false" /></label>
+            <label>Student name<input name="studentName" /></label>
+            <label>Student ID<input name="studentId" /></label>
+            <label>Program<input name="program" /></label>
+            <div class="row">
+              <label class="grow">Degree<input name="degree" value="BSc" /></label>
+              <label class="grow">Graduation date<input name="graduationDate" type="date" /></label>
+              <label style="width:90px">GPA<input name="gpa" /></label>
+            </div>
+            <label>Holder wallet address<input id="holderAddress" placeholder="0x..." spellcheck="false" /></label>
+          </div>
+          <div class="row wrap">
+            <button id="btnFillSample">Fill sample</button>
+            <button id="btnHash">1. Compute salted hash</button>
+            <button id="btnSign">2. Sign hash (MetaMask)</button>
+            <button id="btnIssue" class="primary">3. Issue on-chain</button>
+          </div>
+          <label class="check"><input type="checkbox" id="forceSendIssue" /> Send even if it will revert (records a failed transaction on the explorer)</label>
+        </div>
+
+        <div class="card">
+          <h2>Cryptographic proof</h2>
+          <table class="kv">
+            <tr><th>Preimage</th><td id="outPreimage" class="mono small">-</td></tr>
+            <tr><th>Salted hash</th><td id="outHash" class="mono small">-</td></tr>
+            <tr><th>Signature</th><td id="outSig" class="mono small">-</td></tr>
+            <tr><th>Recovered signer</th><td id="outSigner" class="mono small">-</td></tr>
+            <tr><th>Issue transaction</th><td id="outIssueTx" class="mono small">-</td></tr>
+          </table>
+          <div id="issueResult"></div>
+          <div class="row wrap">
+            <button id="btnDownloadCred">Download holder credential file (.json)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Revoke a credential</h2>
+          <label>Credential ID<input id="revokeId" spellcheck="false" /></label>
+          <button id="btnRevoke" class="danger">Revoke</button>
+          <label class="check"><input type="checkbox" id="forceSendRevoke" /> Send even if it will revert</label>
+          <table class="kv"><tr><th>Revoke transaction</th><td id="outRevokeTx" class="mono small">-</td></tr></table>
+        </div>
+        <div class="card">
+          <h2>Verification fee</h2>
+          <label>New fee (ETH)<input id="newFee" /></label>
+          <button id="btnSetFee">Update fee</button>
+          <h2 class="mt">Issued credentials</h2>
+          <button id="btnListIds">Refresh list</button>
+          <ul id="idList" class="idlist"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== VERIFIER ============================== -->
+    <section id="tab-verify" class="panel hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>Look up a credential</h2>
+          <label>Credential ID<input id="vId" spellcheck="false" /></label>
+          <div class="row wrap">
+            <button id="btnScanCam">Scan QR (camera)</button>
+            <label class="filebtn">Scan QR (image)<input type="file" id="qrImage" accept="image/*" /></label>
+            <label class="filebtn">Load holder file (.json)<input type="file" id="credFile" accept=".json,application/json" /></label>
+          </div>
+          <div id="qrReader" class="qrreader hidden"></div>
+          <div id="qrInfo" class="hint"></div>
+          <h3>Credential data presented by the holder</h3>
+          <div id="verifyForm" class="form">
+            <label>Student name<input name="studentName" /></label>
+            <label>Student ID<input name="studentId" /></label>
+            <label>Program<input name="program" /></label>
+            <div class="row">
+              <label class="grow">Degree<input name="degree" /></label>
+              <label class="grow">Graduation date<input name="graduationDate" type="date" /></label>
+              <label style="width:90px">GPA<input name="gpa" /></label>
+            </div>
+          </div>
+          <div class="row wrap">
+            <button id="btnVerify" class="primary">Verify (free, read-only)</button>
+            <button id="btnPaidVerify">Paid verification (on-chain record)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Result</h2>
+          <div id="verdict" class="verdict">No check run yet.</div>
+          <ul id="checks" class="checks"></ul>
+          <table class="kv">
+            <tr><th>Computed hash</th><td id="vComputed" class="mono small">-</td></tr>
+            <tr><th>Stored hash</th><td id="vStored" class="mono small">-</td></tr>
+            <tr><th>Status</th><td id="vStatus">-</td></tr>
+            <tr><th>Issuer</th><td id="vIssuer" class="mono small">-</td></tr>
+            <tr><th>Holder</th><td id="vHolder" class="mono small">-</td></tr>
+            <tr><th>Issue date</th><td id="vIssueDate">-</td></tr>
+            <tr><th>Revoke date</th><td id="vRevokeDate">-</td></tr>
+            <tr><th>Signature signer</th><td id="vSigner" class="mono small">-</td></tr>
+            <tr><th>Paid check tx</th><td id="vPaidTx" class="mono small">-</td></tr>
+          </table>
+          <h3>On-chain history</h3>
+          <ul id="history" class="history"><li class="hint">Run a check to load events.</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== HOLDER ============================== -->
+    <section id="tab-holder" class="panel hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>Credential QR code</h2>
+          <p class="hint">The QR holds only <code>&lt;institution name&gt;|&lt;credential ID&gt;</code>. No personal data, so it is safe to print on a diploma.</p>
+          <label>Credential ID<input id="hId" spellcheck="false" /></label>
+          <button id="btnMakeQr" class="primary">Generate QR</button>
+          <div id="qrPayloadOut" class="mono small"></div>
+          <div id="qrCanvasWrap" class="qrwrap"></div>
+          <button id="btnDownloadQr">Download QR (PNG)</button>
+        </div>
+        <div class="card">
+          <h2>On-chain QR resolution</h2>
+          <p class="hint">Calls the contract's <code>verifyByQRCode(payload, hash)</code> with the hash of the data on the Verifier tab.</p>
+          <label>QR payload<input id="hPayload" spellcheck="false" /></label>
+          <button id="btnQrOnchain">Resolve and verify on-chain</button>
+          <pre id="qrOnchainOut" class="out"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card log">
+      <div class="row between"><h2>Activity log</h2><button id="btnClearLog">Clear</button></div>
+      <ol id="log"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
