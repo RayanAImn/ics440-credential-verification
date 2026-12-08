@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ICS 440 Group 8 - Presentation</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; color: #14213d; }
+  .s { width: 13.333in; height: 7.5in; padding: 0.55in 0.75in 0.5in; position: relative; page-break-after: always; overflow: hidden; background: #fff; }
+  .s:last-child { page-break-after: auto; }
+  .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0.18in; background: #1f6f54; }
+  .foot { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.25in; font-size: 11pt; color: #7a8599; display: flex; justify-content: space-between; }
+  h1 { font-size: 36pt; margin: 0 0 6pt; color: #1f3b63; }
+  h2 { font-size: 27pt; margin: 0 0 14pt; color: #1f3b63; }
+  .kicker { font-size: 13pt; letter-spacing: 1.5pt; text-transform: uppercase; color: #1f6f54; margin-bottom: 6pt; }
+  p, li { font-size: 17pt; line-height: 1.4; }
+  ul { margin: 0; padding-left: 22pt; }
+  li { margin-bottom: 7pt; }
+  code, .mono { font-family: Menlo, Consolas, monospace; font-size: 0.85em; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.5in; }
+  table { border-collapse: collapse; width: 100%; font-size: 15pt; }
+  td, th { border-bottom: 1px solid #d5dbe5; padding: 7pt 9pt; text-align: left; vertical-align: top; }
+  th { color: #1f3b63; }
+  .big { font-size: 30pt; font-weight: bold; color: #1f6f54; font-family: Menlo, Consolas, monospace; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 13pt; background: #f2f5f9; border-left: 4pt solid #1f6f54; padding: 10pt 14pt; white-space: pre-wrap; word-break: break-all; margin: 8pt 0 12pt; }
+  .pill { display: inline-block; padding: 3pt 10pt; border-radius: 12pt; font-weight: bold; font-size: 14pt; margin-right: 6pt; }
+  .g { background: #dff2e6; color: #176b2c; } .r { background: #fbe1e3; color: #a0141e; } .y { background: #fff1d6; color: #8a5a00; }
+  .muted { color: #5b6678; }
+</style>
+</head>
+<body>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">ICS 440 · Cryptography and Blockchain Applications · Term 261</div>
+  <h1>Decentralized Academic Credential Verification</h1>
+  <p class="muted" style="font-size:20pt;margin-top:0">Group 8 · Institution <b class="mono">KFUPM-5c20fe92</b> · Sepolia testnet</p>
+  <table style="width:88%;margin-top:28pt">
+    <tr><th style="width:21%;white-space:nowrap">Member</th><th style="width:16%;white-space:nowrap">KFUPM ID</th><th>Main contribution</th></tr>
+    <tr><td style="white-space:nowrap">Faisal Bayounis</td><td class="mono">202267880</td><td>Group parameters, sample dataset, Sepolia deployment and testing, report and security analysis</td></tr>
+    <tr><td style="white-space:nowrap">Rayan Mudhayiq</td><td class="mono">202249320</td><td>Smart contract, web frontend, hashing and signature module, automated test suite</td></tr>
+  </table>
+  <div class="foot"><span>Group 8</span><span>1</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">The problem</div>
+  <h2>Verifying a degree today is slow and easy to fake</h2>
+  <div class="cols">
+    <ul>
+      <li>Employers must contact the registrar and wait days</li>
+      <li>Paper certificates and PDFs are cheap to forge</li>
+      <li>Three parties who do not trust each other: <b>institution</b>, <b>holder</b>, <b>verifier</b></li>
+    </ul>
+    <ul>
+      <li>Our goal: anyone checks a credential <b>in seconds</b>, without contacting the university</li>
+      <li>Answer three questions: <b>authentic?</b> &nbsp;<b>still valid?</b> &nbsp;<b>unaltered?</b></li>
+      <li>Never put student data on a public blockchain</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Group 8</span><span>2</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Architecture and roles</div>
+  <h2>Frontend, wallet, contract, test network</h2>
+  <svg viewBox="0 0 760 215" width="100%" height="3.3in" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-size="11">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+    <rect x="10" y="20" width="170" height="70" rx="6" fill="#e6ecf4" stroke="#1f3b63"/>
+    <text x="95" y="42" text-anchor="middle" font-weight="bold">Institution (Registrar)</text>
+    <text x="95" y="58" text-anchor="middle">MetaMask: Account 1</text>
+    <text x="95" y="73" text-anchor="middle">issue / revoke / sign hash</text>
+    <rect x="10" y="130" width="170" height="70" rx="6" fill="#eef6ec" stroke="#2c6b2f"/>
+    <text x="95" y="152" text-anchor="middle" font-weight="bold">Holder (Student)</text>
+    <text x="95" y="168" text-anchor="middle">credential .json file</text>
+    <text x="95" y="183" text-anchor="middle">+ QR code (name|ID)</text>
+    <rect x="260" y="60" width="200" height="100" rx="6" fill="#fff" stroke="#334"/>
+    <text x="360" y="82" text-anchor="middle" font-weight="bold">Web frontend (HTML/JS)</text>
+    <text x="360" y="99" text-anchor="middle">ethers.js v6 + MetaMask</text>
+    <text x="360" y="115" text-anchor="middle">salted keccak256,</text>
+    <text x="360" y="130" text-anchor="middle">EIP-191 sign / recover</text>
+    <text x="360" y="146" text-anchor="middle">QR generate + scan</text>
+    <rect x="545" y="20" width="205" height="120" rx="6" fill="#fdf3e4" stroke="#9a5b00"/>
+    <text x="647" y="42" text-anchor="middle" font-weight="bold">Sepolia: CredentialRegistry</text>
+    <text x="647" y="60" text-anchor="middle">KFUPM-5c20fe92</text>
+    <text x="647" y="77" text-anchor="middle">ID -&gt; {hash, holder, issuer,</text>
+    <text x="647" y="92" text-anchor="middle">dates, status, signature}</text>
+    <text x="647" y="110" text-anchor="middle">events: Issued / Revoked /</text>
+    <text x="647" y="125" text-anchor="middle">VerificationRequested</text>
+    <rect x="545" y="160" width="205" height="45" rx="6" fill="#f3eef8" stroke="#5a3d7a"/>
+    <text x="647" y="180" text-anchor="middle" font-weight="bold">Verifier (Employer)</text>
+    <text x="647" y="195" text-anchor="middle">read-only call, or paid check</text>
+    <line x1="180" y1="62" x2="258" y2="90" stroke="#334" marker-end="url(#a)"/>
+    <line x1="180" y1="160" x2="258" y2="135" stroke="#334" marker-end="url(#a)"/>
+    <line x1="460" y1="95" x2="543" y2="75" stroke="#334" marker-end="url(#a)" marker-start="url(#a)"/>
+    <text x="500" y="76" text-anchor="middle" font-size="9.5">tx / call</text>
+    <line x1="543" y1="180" x2="462" y2="140" stroke="#334" marker-end="url(#a)"/>
+    <line x1="95" y1="90" x2="95" y2="128" stroke="#2c6b2f" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <text x="100" y="114" font-size="9.5">off-chain data file</text>
+  </svg>
+  <table style="font-size:14pt">
+    <tr><th style="width:50%">On-chain (public)</th><th>Off-chain (holder's file)</th></tr>
+    <tr><td>ID, salted hash, holder, issuer, issue/revoke dates, status, institution signature</td><td>name, student ID, program, degree, graduation date, GPA</td></tr>
+  </table>
+  <div class="foot"><span>Group 8</span><span>3</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Smart contract · CredentialRegistry.sol</div>
+  <h2>Institution-only writes, free public verification</h2>
+  <table>
+    <tr><th style="width:38%">Function</th><th style="width:16%">Caller</th><th>What it does</th></tr>
+    <tr><td class="mono">issueCredential(id, hash, holder, sig)</td><td>institution</td><td>checks signature = institution, rejects duplicates, stores Active, emits event</td></tr>
+    <tr><td class="mono">revokeCredential(id)</td><td>institution</td><td>Active → Revoked, record and hash stay on-chain</td></tr>
+    <tr><td class="mono">verifyCredential(id, hash)</td><td>anyone, free</td><td>returns exists, isValid, hashMatches</td></tr>
+    <tr><td class="mono">getCredentialDetails(id)</td><td>anyone</td><td>hash, holder, issuer, dates, status, signature</td></tr>
+    <tr><td class="mono">verifyByQRCode / requestVerification</td><td>anyone</td><td>bonus: QR lookup, and paid check with fee sent to the institution</td></tr>
+  </table>
+  <p style="font-size:15pt;margin-top:12pt" class="muted"><code>onlyInstitution</code> modifier · institution address is <code>immutable</code> (the deployer) · custom errors such as <code>NotInstitution(address)</code> · events rebuild each credential's history</p>
+  <div class="foot"><span>Group 8</span><span>4</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Cryptography</div>
+  <h2>Salted keccak256 fingerprint + institution ECDSA signature</h2>
+  <pre>preimage = instCode|credentialId|name|studentId|program|degree|graduationDate|gpa
+hash     = keccak256(UTF-8(preimage))
+
+5c20fe92|KFUPM-5c20fe92-2026-0001|Lina Fictional|S20260001|Software Engineering|BSc|2026-06-15|3.72
+→ 0x8e0f4f1561711d2c5f0f4869f42f607693f295c014b65c28e34eaa8f16a6bb29</pre>
+  <div class="cols">
+    <ul>
+      <li>Consistent encoding: trimmed fields, fixed order, <code>YYYY-MM-DD</code>, GPA to 2 decimals</li>
+      <li>One module (<code>credential.js</code>) used by page and tests</li>
+      <li>Change one character → completely different hash</li>
+    </ul>
+    <ul>
+      <li>Registrar signs the hash in MetaMask (EIP-191 <code>personal_sign</code>)</li>
+      <li>Contract <code>ecrecover</code>s the signer and rejects anyone but the institution</li>
+      <li>Signature stored; any verifier can re-check it</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Group 8</span><span>5</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Group-specific parameters</div>
+  <h2>Derived from our KFUPM IDs</h2>
+  <table>
+    <tr><td style="width:34%">Sorted, concatenated IDs</td><td class="mono">"202249320" + "202267880" = "202249320202267880"</td></tr>
+    <tr><td>keccak256</td><td class="mono" style="font-size:13pt">0x5c20fe9224dfeeafe53559fdb81b29331c11732061a9bfbdf9722d5af1500acb</td></tr>
+    <tr><td>instCode (first 8 hex, no 0x)</td><td><span class="big">5c20fe92</span></td></tr>
+    <tr><td>Institution name</td><td><span class="big">KFUPM-5c20fe92</span></td></tr>
+    <tr><td>Assigned program</td><td>Group 8 → 8 mod 5 = 3 → <b>Software Engineering</b> (all sample credentials)</td></tr>
+    <tr><td>Hash salt</td><td><code>5c20fe92|</code> prepended to every credential before hashing</td></tr>
+  </table>
+  <p style="font-size:14pt" class="muted">Constructor rejects any name other than "KFUPM-" + instCode · contract <span class="mono">{{CONTRACT}}</span></p>
+  <div class="foot"><span>Group 8</span><span>6</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Results</div>
+  <h2>27 automated tests + end-to-end demo on Sepolia</h2>
+  <div class="cols">
+    <ul>
+      <li>Parameters, issue, verify, access control, revoke, QR and fee: <b>27 passing</b></li>
+      <li>Same encoding module in tests and page → identical hashes</li>
+      <li><b>Challenges:</b> byte-exact encoding across JS and Solidity; signing a 32-byte hash (not its hex string); decoding custom errors for readable messages</li>
+    </ul>
+    <div>
+      <p style="margin-top:0"><span class="pill g">AUTHENTIC</span> original data</p>
+      <p><span class="pill r">TAMPERED</span> GPA 3.72 → 3.92</p>
+      <p><span class="pill y">NOT FOUND</span> unknown ID</p>
+      <p><span class="pill r">NotInstitution</span> unauthorized issue / revoke</p>
+      <p><span class="pill r">REVOKED</span> history kept on-chain</p>
+    </div>
+  </div>
+  <div class="foot"><span>Group 8</span><span>7</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div class="kicker">Security and limitations</div>
+  <h2>What the system proves, and what it does not</h2>
+  <ul>
+    <li><b>Trust in the institution:</b> we prove the registrar's wallet issued a record, not that its content is true. A stolen key can issue or revoke; the address is fixed, so a multisig or hardware wallet is advisable.</li>
+    <li><b>Public salt:</b> <code>5c20fe92</code> is public, so it separates groups but does not hide data. GPA and dates have few values: someone who knows a name and ID could brute-force the rest. Fix: a secret per-credential nonce kept by the holder.</li>
+    <li><b>Privacy:</b> no personal data on-chain, but holder addresses and timestamps are public and linkable.</li>
+    <li><b>Integrity:</b> keccak256 makes undetected edits infeasible; revocation is permanent and a revoked ID cannot be re-issued.</li>
+    <li><b>Limitation:</b> signature covers only the hash; EIP-712 typed data with chain ID and contract address would be stricter.</li>
+  </ul>
+  <div class="foot"><span>Group 8</span><span>8</span></div>
+</section>
+
+<section class="s"><div class="bar"></div>
+  <div style="position:absolute;top:2.4in;left:0.75in;right:0.75in">
+    <div class="kicker">Part B</div>
+    <h1>Live system demo on Sepolia</h1>
+    <p class="muted">Deploy · Issue · Verify · Tamper · Unknown ID · Access control · Revoke · QR and fee</p>
+  </div>
+  <div class="foot"><span>Group 8</span><span>9</span></div>
+</section>
+
+</body>
+</html>

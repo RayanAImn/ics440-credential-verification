@@ -4,4 +4,4 @@ cache/
 coverage/
 typechain-types/
 .env
-report/build.html
+report/build-*.html
