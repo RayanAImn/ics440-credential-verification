@@ -1,13 +1,12 @@
 {
-  "_note": "PLACEHOLDER values from fictional IDs. Run: node scripts/derive-params.mjs <group> <id1> <id2>",
-  "placeholder": true,
-  "groupNumber": 3,
+  "placeholder": false,
+  "groupNumber": 8,
   "kfupmIds": [
-    "202012340",
-    "202056780"
+    "202249320",
+    "202267880"
   ],
-  "instCode": "e25d537b",
-  "institutionName": "KFUPM-e25d537b",
+  "instCode": "5c20fe92",
+  "institutionName": "KFUPM-5c20fe92",
   "assignedProgram": "Software Engineering",
   "verificationFeeEth": "0.0001",
   "networks": {
