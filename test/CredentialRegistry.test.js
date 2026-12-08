@@ -4,8 +4,8 @@ const { ethers } = require("hardhat");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-const SAMPLE_IDS = ["202012340", "202056780"]; // fictional IDs used only by the tests
-const SAMPLE_GROUP = 3; // 3 mod 5 = Software Engineering
+const SAMPLE_IDS = ["202267880", "202249320"]; // Group 8 members (unsorted on purpose)
+const SAMPLE_GROUP = 8; // 8 mod 5 = 3 = Software Engineering
 const FEE = ethers.parseEther("0.001");
 
 describe("CredentialRegistry", function () {
@@ -44,8 +44,9 @@ describe("CredentialRegistry", function () {
 
   describe("Group-specific parameters (Section 5)", function () {
     it("derives instCode, name and program deterministically", function () {
-      const expectedFull = ethers.keccak256(ethers.toUtf8Bytes("202012340202056780"));
+      const expectedFull = ethers.keccak256(ethers.toUtf8Bytes("202249320202267880"));
       expect(params.instCode).to.equal(expectedFull.slice(2, 10));
+      expect(params.instCode).to.equal("5c20fe92");
       expect(params.institutionName).to.equal("KFUPM-" + params.instCode);
       expect(params.assignedProgram).to.equal("Software Engineering");
       // ID order given does not matter: IDs are sorted first
