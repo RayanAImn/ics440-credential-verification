@@ -211,17 +211,25 @@ credential issued by that wallet, whose input data contains the salted hash of <
 
 <h2>7. Example Transactions</h2>
 <table class="t">
-  <tr><th style="width:22%">Action</th><th style="width:16%">From</th><th>Transaction hash</th><th style="width:11%">Gas used</th></tr>
+  <tr><th style="width:24%">Action</th><th style="width:18%">From</th><th>Transaction hash</th><th style="width:11%">Gas used</th></tr>
   <tr><td>Contract creation</td><td>Account 1</td><td class="mono">{{DEPLOY_TX}}</td><td>{{DEPLOY_GAS}}</td></tr>
-  <tr><td>issueCredential</td><td>Account 1</td><td class="mono">{{ISSUE_TX}}</td><td>{{ISSUE_GAS}}</td></tr>
+  <tr><td>issueCredential <code>-0001</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{ISSUE_TX}}</td><td>{{ISSUE_GAS}}</td></tr>
   <tr><td>issueCredential (reverted)</td><td>Account 2</td><td class="mono">{{FAILED_ISSUE_TX}}</td><td>{{FAILED_ISSUE_GAS}}</td></tr>
   <tr><td>revokeCredential (reverted)</td><td>Account 2</td><td class="mono">{{FAILED_REVOKE_TX}}</td><td>{{FAILED_REVOKE_GAS}}</td></tr>
+  <tr><td>revokeCredential <code>-0001</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{REVOKE_TX}}</td><td>{{REVOKE_GAS}}</td></tr>
+  <tr><td>issueCredential <code>-0002</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{ISSUE2_TX}}</td><td>{{ISSUE2_GAS}}</td></tr>
   <tr><td>requestVerification</td><td>Account 2</td><td class="mono">{{PAID_TX}}</td><td>{{PAID_GAS}}</td></tr>
-  <tr><td>revokeCredential</td><td>Account 1</td><td class="mono">{{REVOKE_TX}}</td><td>{{REVOKE_GAS}}</td></tr>
 </table>
-<p>Verification itself (steps 3, 4, 5 and the QR check) is a free <code>eth_call</code>: it costs no gas and leaves no trace, which is
-the normal mode for an employer. The paid <code>requestVerification</code> is used only when a permanent, timestamped
-audit record of the check is wanted.</p>
+<p>Verification itself (steps 3, 4, 5 and the QR check) is a free <code>eth_call</code>: it costs no gas and leaves no trace,
+which is the normal mode for an employer. The paid <code>requestVerification</code> is used only when a permanent,
+timestamped audit record of the check is wanted.</p>
+<p><b>Observation (EIP-7702).</b> During the demo MetaMask upgraded the institution account to a "smart account": the
+first issue transaction carried an EIP-7702 authorization that delegates <code>0xCdb2...4a78</code> to MetaMask's
+delegator code, and later institution transactions were routed through MetaMask's delegation manager
+(<code>0xdb9B...7dB3</code>), which then calls our contract from the institution's own address. The contract therefore
+still sees <code>msg.sender</code> = institution, <code>onlyInstitution</code> passes and the stored <code>issuer</code> is
+correct (Figure 2), but on Etherscan these calls appear as internal transactions with extra gas for the routing.
+Account 2's transactions went directly to the contract.</p>
 
 <h2>8. Security Analysis</h2>
 <ul>
@@ -252,6 +260,10 @@ audit record of the check is wanted.</p>
   <li><b>Denial of service and cost.</b> Unbounded string IDs are paid for by the institution only; reads are free.
   <code>getAllCredentialIds</code> grows with the number of credentials and is meant for the demo, not for production
   use at scale, where events or pagination should be used instead.</li>
+  <li><b>Smart-account wallets.</b> With EIP-7702 an EOA can carry delegated code, so "the institution address"
+  may execute through a wallet's delegation framework (as observed in Section 7). Authorization still rests on
+  <code>msg.sender</code> and on an ECDSA signature by the institution key, so the checks hold, but the institution's
+  security now also depends on the delegate contract it authorized.</li>
   <li><b>Frontend trust.</b> The page loads ethers.js and the QR libraries from public CDNs; a production deployment
   should pin them with Subresource Integrity or bundle them, because a compromised script could show a false verdict.
   Verifiers can always cross-check on Etherscan, which is independent of our page.</li>
