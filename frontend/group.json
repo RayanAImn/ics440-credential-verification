@@ -20,7 +20,7 @@
       "name": "Sepolia",
       "explorer": "https://sepolia.etherscan.io",
       "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
-      "contractAddress": ""
+      "contractAddress": "0xbBDBEe9eB3993E3d7f2815e1F0a52c8b469d0E7F"
     }
   }
 }
