@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <title>ICS 440 Project Report - Group 8</title>
 <style>
-  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  @page { size: A4; margin: 13mm 14mm 13mm 14mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Times New Roman", Georgia, serif; font-size: 10.5pt; line-height: 1.38; color: #111; margin: 0; }
+  body { font-family: "Times New Roman", Georgia, serif; font-size: 10pt; line-height: 1.33; color: #111; margin: 0; }
   h1 { font-size: 17pt; margin: 0 0 2pt; text-align: center; }
   .sub { text-align: center; font-size: 10.5pt; margin: 0; }
   .members { margin: 8pt auto 10pt; border-collapse: collapse; font-size: 10pt; }
@@ -27,6 +27,9 @@
   figcaption { font-size: 9pt; font-style: italic; margin-top: 2pt; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 10pt; }
   .grid2 figure img { max-height: 60mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6pt 8pt; }
+  .grid3 figure img { max-height: 84mm; }
+  figure.wide img { width: 82%; max-height: none; }
   .ph { border: 1.5px dashed #c33; color: #c33; padding: 18pt 6pt; font-family: Arial, sans-serif; font-size: 9pt; }
   .diagram { width: 100%; height: auto; }
   .small { font-size: 9pt; }
@@ -168,12 +171,11 @@ recomputed live on the page's Deployment tab, which shows a green "matches" line
 deployed contract equal the ones derived from our IDs. Our contract was deployed on Sepolia from the institution wallet
 <code>{{INSTITUTION}}</code> at address <code>{{CONTRACT}}</code> (deployment transaction <code>{{DEPLOY_TX}}</code>).
 Figure 1 shows the contract on Sepolia Etherscan with <code>institutionName = KFUPM-5c20fe92</code>,
-<code>instCode = 5c20fe92</code> and <code>assignedProgram = Software Engineering</code>, and Figure 2 shows the first
-credential issued by that wallet, whose input data contains the salted hash of <code>KFUPM-5c20fe92-2026-0001</code>.</p>
-<div class="grid2">
-  {{IMG:etherscan-contract.png|Figure 1. Contract KFUPM-5c20fe92 on Sepolia Etherscan (Read Contract).}}
-  {{IMG:etherscan-issue.png|Figure 2. issueCredential transaction for KFUPM-5c20fe92-2026-0001.}}
-</div>
+<code>instCode = 5c20fe92</code> and <code>assignedProgram = Software Engineering</code>, and Figure 2 shows the
+<code>CredentialIssued</code> event of the first credential issued by that wallet, carrying the salted hash of
+<code>KFUPM-5c20fe92-2026-0001</code>. The contract source is verified on Etherscan.</p>
+{{IMGW:etherscan-contract.png|Figure 1. Verified contract on Sepolia Etherscan, Read Contract &rarr; getInstitutionInfo: KFUPM-5c20fe92, 5c20fe92, Software Engineering, institution wallet, 2 issued, 1 revoked.}}
+{{IMGW:etherscan-issue.png|Figure 2. Event log of the first issue transaction: CredentialIssued emitted by our contract for KFUPM-5c20fe92-2026-0001 with its salted hash, holder (Account 2) and issuer (Account 1).}}
 
 <h2>6. Testing Scenarios</h2>
 <h3>6.1 Automated tests (Hardhat, 27 passing)</h3>
@@ -202,12 +204,12 @@ credential issued by that wallet, whose input data contains the salted hash of <
   <tr><td>8a</td><td>Issue <code>...-0002</code>; QR generate, scan, <code>verifyByQRCode</code></td><td class="ok">QR resolved to <code>...-0002</code>: valid</td><td class="mono">{{ISSUE2_TX}}</td></tr>
   <tr><td>8b</td><td>Paid verification of <code>...-0002</code> from Account 2</td><td>0.0001 ETH forwarded to institution; event logged</td><td class="mono">{{PAID_TX}}</td></tr>
 </table>
-<div class="grid2">
-  {{IMG:verify-authentic.png|Figure 3. Verifier tab: authentic credential, all checks pass.}}
-  {{IMG:verify-tampered.png|Figure 4. Same credential with GPA changed: TAMPERED.}}
-  {{IMG:access-denied.png|Figure 5. Unauthorized wallet: NotInstitution revert.}}
-  {{IMG:verify-revoked.png|Figure 6. After revocation: REVOKED, history shows issue and revoke.}}
+<div class="grid3">
+  {{IMG:verify-authentic.png|Figure 3. Original data: AUTHENTIC AND VALID, all six checks pass.}}
+  {{IMG:verify-tampered.png|Figure 4. GPA changed to 3.92: TAMPERED, computed hash differs.}}
+  {{IMG:verify-revoked.png|Figure 5. After revocation: REVOKED, hash still matches.}}
 </div>
+{{IMGW:access-denied.png|Figure 6. Unauthorized wallet (Account 2): issue and revoke rejected with NotInstitution, failed transactions recorded.}}
 
 <h2>7. Example Transactions</h2>
 <table class="t">

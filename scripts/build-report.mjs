@@ -22,13 +22,13 @@ if (!OUT[which]) throw new Error("Usage: node scripts/build-report.mjs [report|s
 let html = fs.readFileSync(path.join(root, `${which}.html`), "utf8");
 const missing = [];
 
-html = html.replace(/\{\{IMG:([^|}]+)\|([^}]+)\}\}/g, (_, file, caption) => {
+html = html.replace(/\{\{IMG(W?):([^|}]+)\|([^}]+)\}\}/g, (_, wide, file, caption) => {
   const p = path.join(root, "img", file);
   if (!fs.existsSync(p)) missing.push(`img/${file}`);
   const body = fs.existsSync(p)
     ? `<img src="img/${file}" alt="${caption}">`
     : `<div class="ph">screenshot missing: img/${file}</div>`;
-  return `<figure>${body}<figcaption>${caption}</figcaption></figure>`;
+  return `<figure${wide ? ' class="wide"' : ""}>${body}<figcaption>${caption}</figcaption></figure>`;
 });
 
 html = html.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, k) => {
