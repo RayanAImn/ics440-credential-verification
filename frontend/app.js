@@ -472,7 +472,16 @@ async function onListIds() {
 
 function fillSample() {
   const name = S.info?.name || S.group.institutionName;
-  const n = String(Number(S.info?.issued || 0n) + 1).padStart(4, "0");
+  const issued = Number(S.info?.issued || 0n);
+  const n = String(issued + 1).padStart(4, "0");
+  // Prefer the group's sample dataset (frontend/sample-dataset.json), one entry per issued credential.
+  const list = S.dataset?.credentials || [];
+  if (list.length && S.dataset.institutionName === name) {
+    const { preimage, credentialHash, ...d } = list[issued % list.length];
+    writeForm("issueForm", issued < list.length ? d : { ...d, credentialId: `${name}-2026-${n}` });
+    if (!$("holderAddress").value) $("holderAddress").placeholder = "0x... (use a second MetaMask account as the holder)";
+    return;
+  }
   writeForm("issueForm", {
     credentialId: `${name}-2026-${n}`,
     studentName: "Lina Fictional",
@@ -727,6 +736,9 @@ async function main() {
     fetch("contract.json").then((r) => r.json()),
     fetch("group.json").then((r) => r.json()),
   ]);
+  S.dataset = await fetch("sample-dataset.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
   if (S.group.placeholder) $("placeholderWarn").classList.remove("hidden");
   $("pIds").value = (S.group.kfupmIds || []).join(", ");
   $("pGroup").value = S.group.groupNumber ?? "";

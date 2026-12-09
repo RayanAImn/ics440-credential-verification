@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ICS 440 Project Report - Group 8</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", Georgia, serif; font-size: 10pt; line-height: 1.33; color: #111; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 2pt; text-align: center; }
+  .sub { text-align: center; font-size: 10.5pt; margin: 0; }
+  .members { margin: 8pt auto 10pt; border-collapse: collapse; font-size: 10pt; }
+  .members td, .members th { padding: 2pt 10pt; border-bottom: 1px solid #ccc; text-align: left; }
+  h2 { font-size: 12.5pt; color: #1f3b63; margin: 12pt 0 4pt; border-bottom: 1px solid #c9d3e0; padding-bottom: 1pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 8pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 5pt; text-align: justify; }
+  ul, ol { margin: 0 0 5pt; padding-left: 16pt; }
+  li { margin-bottom: 1.5pt; }
+  table.t { width: 100%; border-collapse: collapse; margin: 4pt 0 7pt; font-size: 9.2pt; break-inside: avoid; }
+  table.t th, table.t td { border: 1px solid #b9c3d0; padding: 2.5pt 5pt; vertical-align: top; text-align: left; }
+  table.t th { background: #e6ecf4; }
+  code, .mono { font-family: Menlo, Consolas, monospace; font-size: 8.4pt; overflow-wrap: anywhere; }
+  td.mono { word-break: break-all; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.2pt; background: #f4f6f9; border: 1px solid #d6dde6; padding: 5pt 7pt; margin: 3pt 0 7pt; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+  figure { margin: 5pt 0 8pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 72mm; border: 1px solid #aab; }
+  figcaption { font-size: 9pt; font-style: italic; margin-top: 2pt; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 10pt; }
+  .grid2 figure img { max-height: 60mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6pt 8pt; }
+  .grid3 figure img { max-height: 84mm; }
+  figure.wide img { width: 82%; max-height: none; }
+  .ph { border: 1.5px dashed #c33; color: #c33; padding: 18pt 6pt; font-family: Arial, sans-serif; font-size: 9pt; }
+  .diagram { width: 100%; height: auto; }
+  .small { font-size: 9pt; }
+  .ok { color: #176b2c; font-weight: bold; }
+  .bad { color: #a0141e; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Decentralized Academic Credential Verification</h1>
+<p class="sub">ICS 440: Cryptography and Blockchain Applications &middot; Term 261 &middot; Group 8</p>
+<table class="members">
+  <tr><th>Member</th><th>KFUPM ID</th></tr>
+  <tr><td>Faisal Bayounis</td><td>202267880</td></tr>
+  <tr><td>Rayan Mudhayiq</td><td>202249320</td></tr>
+</table>
+<p class="sub small">Source code: <span class="mono">github.com/RayanAImn/ics440-credential-verification</span> &middot; Sepolia contract: <span class="mono">{{CONTRACT}}</span></p>
+
+<h2>1. Problem Background</h2>
+<p>Employers, universities and licensing bodies routinely need to confirm that a degree or transcript is genuine. Today
+this means contacting the issuing registrar, which is slow, paper-based and hard to audit, while forged certificates
+are cheap to produce. The core difficulty is trust between three parties who do not trust each other: the
+<b>institution</b> that issues the credential, the <b>holder</b> (student) who presents it, and the <b>verifier</b> who
+must decide whether to believe it. The verifier cannot trust the holder's copy, and does not want to depend on the
+institution being reachable.</p>
+<p>We built a system in which the institution records a <i>cryptographic proof</i> of every credential on Ethereum
+(Sepolia testnet). Because the ledger is replicated and append-only, the record cannot be altered or deleted after the
+fact, and anyone can read it. A verifier recomputes the fingerprint of the data the holder shows and compares it with
+the on-chain record: in seconds and without contacting the university, they learn whether the credential is
+<b>authentic</b> (issued by the institution's wallet), <b>currently valid</b> (not revoked) and <b>unaltered</b>.
+No personal data is ever written on-chain.</p>
+
+<h2>2. System Architecture</h2>
+<svg class="diagram" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="10" y="20" width="170" height="70" rx="6" fill="#e6ecf4" stroke="#1f3b63"/>
+  <text x="95" y="42" text-anchor="middle" font-weight="bold">Institution (Registrar)</text>
+  <text x="95" y="58" text-anchor="middle">MetaMask: Account 1</text>
+  <text x="95" y="73" text-anchor="middle">issue / revoke / sign hash</text>
+  <rect x="10" y="130" width="170" height="70" rx="6" fill="#eef6ec" stroke="#2c6b2f"/>
+  <text x="95" y="152" text-anchor="middle" font-weight="bold">Holder (Student)</text>
+  <text x="95" y="168" text-anchor="middle">credential .json file</text>
+  <text x="95" y="183" text-anchor="middle">+ QR code (name|ID)</text>
+  <rect x="260" y="60" width="200" height="100" rx="6" fill="#fff" stroke="#334"/>
+  <text x="360" y="82" text-anchor="middle" font-weight="bold">Web frontend (HTML/JS)</text>
+  <text x="360" y="99" text-anchor="middle">ethers.js v6 + MetaMask</text>
+  <text x="360" y="115" text-anchor="middle">credential.js: salted keccak256,</text>
+  <text x="360" y="130" text-anchor="middle">EIP-191 sign / recover</text>
+  <text x="360" y="146" text-anchor="middle">QR generate + scan</text>
+  <rect x="545" y="20" width="205" height="120" rx="6" fill="#fdf3e4" stroke="#9a5b00"/>
+  <text x="647" y="42" text-anchor="middle" font-weight="bold">Sepolia: CredentialRegistry</text>
+  <text x="647" y="60" text-anchor="middle">KFUPM-5c20fe92</text>
+  <text x="647" y="77" text-anchor="middle">ID -&gt; {hash, holder, issuer,</text>
+  <text x="647" y="92" text-anchor="middle">dates, status, signature}</text>
+  <text x="647" y="110" text-anchor="middle">events: Issued / Revoked /</text>
+  <text x="647" y="125" text-anchor="middle">VerificationRequested</text>
+  <rect x="545" y="160" width="205" height="45" rx="6" fill="#f3eef8" stroke="#5a3d7a"/>
+  <text x="647" y="180" text-anchor="middle" font-weight="bold">Verifier (Employer)</text>
+  <text x="647" y="195" text-anchor="middle">read-only call, or paid check</text>
+  <line x1="180" y1="62" x2="258" y2="90" stroke="#334" marker-end="url(#a)"/>
+  <line x1="180" y1="160" x2="258" y2="135" stroke="#334" marker-end="url(#a)"/>
+  <line x1="460" y1="95" x2="543" y2="75" stroke="#334" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="500" y="76" text-anchor="middle" font-size="9.5">tx / call</text>
+  <line x1="543" y1="180" x2="462" y2="140" stroke="#334" marker-end="url(#a)"/>
+  <line x1="95" y1="90" x2="95" y2="128" stroke="#2c6b2f" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="100" y="114" font-size="9.5">off-chain data file</text>
+</svg>
+<p>The system has three roles. The <b>institution</b> is the wallet that deployed the contract; it is stored as an
+<code>immutable</code> address and is the only account allowed to issue or revoke. The <b>holder</b> receives the raw
+credential data off-chain (a JSON file) and a QR code that carries only <code>KFUPM-5c20fe92|&lt;credentialID&gt;</code>.
+The <b>verifier</b> needs no account at all for the free check: the page reads the contract through a public RPC node.
+The single-page frontend has four tabs (Deployment, Institution, Verifier, Holder QR) and talks to the contract with
+ethers.js and MetaMask. The same <code>credential.js</code> module is used by the page and by the automated tests, so
+the bytes that are hashed are identical everywhere.</p>
+<table class="t">
+  <tr><th style="width:50%">Stored on-chain (public)</th><th>Kept off-chain (holder's file / diploma)</th></tr>
+  <tr><td>credential ID, salted hash, holder address, issuer address, issue date, revoke date, status (Active/Revoked), institution ECDSA signature</td>
+      <td>student name, student ID, program, degree, graduation date, GPA</td></tr>
+</table>
+
+<h2>3. Smart Contract Design</h2>
+<p><code>CredentialRegistry.sol</code> (Solidity 0.8.24, optimizer 200 runs) stores a <code>mapping(string =&gt; Credential)</code>
+where <code>Credential</code> holds the hash, holder, issuer, <code>uint64</code> issue/revoke timestamps, a
+<code>Status</code> enum (<code>None, Active, Revoked</code>) and the 65-byte signature. The constructor takes the
+group parameters and rejects them unless <code>institutionName == "KFUPM-" + instCode</code> and
+<code>instCode</code> is 8 characters, so a deployment cannot carry mismatched parameters.</p>
+<table class="t">
+  <tr><th style="width:36%">Function</th><th style="width:15%">Caller</th><th>Behaviour</th></tr>
+  <tr><td><code>issueCredential(id, hash, holder, sig)</code></td><td>institution</td><td>Rejects empty ID, zero hash, zero holder and duplicate IDs; recovers the signer of <code>sig</code> with <code>ecrecover</code> and requires it to be the institution; stores the record as Active; emits <code>CredentialIssued</code>.</td></tr>
+  <tr><td><code>revokeCredential(id)</code></td><td>institution</td><td>Marks Active &rarr; Revoked and stamps the revoke date. The record and hash stay on-chain; a revoked ID can never be re-issued. Emits <code>CredentialRevoked</code>.</td></tr>
+  <tr><td><code>verifyCredential(id, presentedHash)</code></td><td>anyone (free view)</td><td>Returns <code>(exists, isValid, hashMatches)</code>.</td></tr>
+  <tr><td><code>getCredentialDetails(id)</code></td><td>anyone</td><td>Hash, holder, issuer, issue/revoke dates, status string (Active / Revoked / NotFound), signature.</td></tr>
+  <tr><td><code>verifyByQRCode(payload, hash)</code></td><td>anyone</td><td><b>Bonus.</b> Parses <code>KFUPM-5c20fe92|ID</code>, rejects QR codes of other institutions, then calls <code>verifyCredential</code>.</td></tr>
+  <tr><td><code>requestVerification(id, hash)</code> payable</td><td>anyone</td><td><b>Bonus.</b> Requires exactly <code>verificationFee</code> (0.0001 ETH), records an on-chain audit event and forwards the fee to the institution wallet in the same transaction.</td></tr>
+  <tr><td><code>setVerificationFee(fee)</code></td><td>institution</td><td>Changes the fee; emits <code>VerificationFeeChanged</code>.</td></tr>
+</table>
+<p>Access control is a single <code>onlyInstitution</code> modifier. All failures use custom errors
+(<code>NotInstitution(address)</code>, <code>InvalidSignature(address)</code>, <code>CredentialAlreadyExists</code>,
+<code>CredentialNotFound</code>, <code>IncorrectFee</code>, ...) which are cheaper than revert strings and which the
+frontend decodes into readable messages. Events index the credential ID, holder and issuer so the Verifier tab can
+rebuild each credential's history (issued, revoked, paid checks) with <code>queryFilter</code> starting from the
+stored <code>deployBlock</code>.</p>
+
+<h2>4. Cryptographic Components</h2>
+<h3>4.1 Salted hash (fingerprint)</h3>
+<p>Each field is trimmed, the date must be <code>YYYY-MM-DD</code>, the GPA is normalised to two decimals
+(<code>3.7</code> and <code>3.70</code> hash identically) and the separator <code>|</code> is forbidden inside fields.
+The group's <code>instCode</code> is prepended as the salt required by Section 5:</p>
+<pre>preimage = instCode|credentialId|studentName|studentId|program|degree|graduationDate|gpa
+hash     = keccak256(UTF-8(preimage))
+
+KFUPM-5c20fe92-2026-0001 (sample):
+5c20fe92|KFUPM-5c20fe92-2026-0001|Lina Fictional|S20260001|Software Engineering|BSc|2026-06-15|3.72
+-&gt; 0x8e0f4f1561711d2c5f0f4869f42f607693f295c014b65c28e34eaa8f16a6bb29</pre>
+<p>Because the credential ID is inside the preimage, a hash cannot be replayed under another ID; because the salt is
+inside it, identical student data from another group produces a different hash. Changing any single character (e.g.
+GPA 3.72 &rarr; 3.92) produces an unrelated hash, which is how tampering is detected. The contract also exposes
+<code>computeCredentialHash</code> so the encoding can be checked in Remix.</p>
+<h3>4.2 Institution signature (ECDSA)</h3>
+<p>The registrar signs the 32-byte hash with MetaMask <code>personal_sign</code> (EIP-191:
+<code>keccak256("\x19Ethereum Signed Message:\n32" || hash)</code>, secp256k1 ECDSA). <code>issueCredential</code>
+recovers the signer on-chain and reverts with <code>InvalidSignature</code> unless it equals the institution wallet;
+high-<i>s</i> signatures are rejected to prevent malleability. The signature is stored, so a verifier can
+independently confirm, off-chain with <code>ethers.verifyMessage</code> or on-chain with <code>recoverSigner</code>, that
+the record was produced by the institution's own key and is not merely present in contract storage.</p>
+
+<h2>5. Group-Specific Parameters (Section 5)</h2>
+<table class="t">
+  <tr><th style="width:28%">Field</th><th>Derivation and value</th></tr>
+  <tr><td>Sorted, concatenated IDs</td><td><code>202249320</code> + <code>202267880</code> = <code>"202249320202267880"</code></td></tr>
+  <tr><td>keccak256</td><td><code>0x5c20fe9224dfeeafe53559fdb81b29331c11732061a9bfbdf9722d5af1500acb</code></td></tr>
+  <tr><td>Institution code (instCode)</td><td>first 8 hex characters: <b><code>5c20fe92</code></b></td></tr>
+  <tr><td>Institution name</td><td><b><code>KFUPM-5c20fe92</code></b> (constructor argument, stored in <code>institutionName</code>)</td></tr>
+  <tr><td>Assigned degree program</td><td>Group 8: 8 mod 5 = 3 &rarr; <b>Software Engineering</b> (all five records of our sample dataset, <code>frontend/sample-dataset.json</code>)</td></tr>
+  <tr><td>Credential hash salt</td><td><code>5c20fe92|</code> prepended to every preimage (Section 4.1)</td></tr>
+</table>
+<p>The parameters are produced by <code>node scripts/derive-params.mjs 8 202267880 202249320</code> and are also
+recomputed live on the page's Deployment tab, which shows a green "matches" line only when the values read from the
+deployed contract equal the ones derived from our IDs. Our contract was deployed on Sepolia from the institution wallet
+<code>{{INSTITUTION}}</code> at address <code>{{CONTRACT}}</code> (deployment transaction <code>{{DEPLOY_TX}}</code>).
+Figure 1 shows the contract on Sepolia Etherscan with <code>institutionName = KFUPM-5c20fe92</code>,
+<code>instCode = 5c20fe92</code> and <code>assignedProgram = Software Engineering</code>, and Figure 2 shows the
+<code>CredentialIssued</code> event of the first credential issued by that wallet, carrying the salted hash of
+<code>KFUPM-5c20fe92-2026-0001</code>. The contract source is verified on Etherscan.</p>
+{{IMGW:etherscan-contract.png|Figure 1. Verified contract on Sepolia Etherscan, Read Contract &rarr; getInstitutionInfo: KFUPM-5c20fe92, 5c20fe92, Software Engineering, institution wallet, 2 issued, 1 revoked.}}
+{{IMGW:etherscan-issue.png|Figure 2. Event log of the first issue transaction: CredentialIssued emitted by our contract for KFUPM-5c20fe92-2026-0001 with its salted hash, holder (Account 2) and issuer (Account 1).}}
+
+<h2>6. Testing Scenarios</h2>
+<h3>6.1 Automated tests (Hardhat, 27 passing)</h3>
+<p><code>npm test</code> runs 27 Mocha/Chai tests on a local Hardhat chain, using our real IDs, grouped by demo step:</p>
+<table class="t">
+  <tr><th style="width:26%">Group</th><th>What is checked</th></tr>
+  <tr><td>Parameters (5)</td><td>instCode <code>5c20fe92</code> derived deterministically and independent of ID order; values stored in the contract; mismatched name rejected; salt changes the hash; on-chain <code>computeCredentialHash</code> equals off-chain hash.</td></tr>
+  <tr><td>Issue (5)</td><td>record, Active status and event; duplicate ID, foreign signer, signature over another hash, empty ID / zero hash / zero holder all rejected.</td></tr>
+  <tr><td>Verify (5)</td><td>original data verifies; stored signature recovers to the institution off- and on-chain; GPA or date tampering detected; GPA normalisation; unknown ID reports not existing.</td></tr>
+  <tr><td>Access control (3)</td><td>non-institution wallet cannot issue, revoke or change the fee (<code>NotInstitution</code>).</td></tr>
+  <tr><td>Revoke (3)</td><td>revocation keeps history and hash; double revoke and unknown ID rejected; revoked ID cannot be re-issued.</td></tr>
+  <tr><td>QR / fee extensions (6)</td><td>QR payload resolves and verifies; other institution's and malformed QR rejected; fee forwarded to institution with audit event; wrong fee rejected; fee update.</td></tr>
+</table>
+<h3>6.2 End-to-end demonstration on Sepolia</h3>
+<p>Run in the order of the demo brief (Part B). Account 1 is the institution; Account 2 is both the holder and the unauthorized wallet.</p>
+<table class="t">
+  <tr><th style="width:4%">#</th><th style="width:30%">Scenario</th><th style="width:28%">Expected / observed result</th><th>Transaction</th></tr>
+  <tr><td>1</td><td>Deploy with Group 8 parameters; open on Etherscan</td><td>Name/code read from contract match derived values</td><td class="mono">{{DEPLOY_TX}}</td></tr>
+  <tr><td>2</td><td>Issue <code>KFUPM-5c20fe92-2026-0001</code> (hash, sign, issue)</td><td>Active; issuer, holder, date stored; signer = institution</td><td class="mono">{{ISSUE_TX}}</td></tr>
+  <tr><td>3</td><td>Verify with the holder's original data</td><td class="ok">AUTHENTIC AND VALID; signature signer = institution</td><td>free view call (no tx)</td></tr>
+  <tr><td>4</td><td>Same ID, GPA 3.72 &rarr; 3.92</td><td class="bad">TAMPERED: recomputed hash differs</td><td>view call</td></tr>
+  <tr><td>5</td><td>Unknown ID <code>KFUPM-5c20fe92-2026-9999</code></td><td class="bad">NOT FOUND</td><td>view call</td></tr>
+  <tr><td>6a</td><td>Account 2 issues unused ID <code>...-0002</code></td><td class="bad">Reverted: NotInstitution; issued count unchanged</td><td class="mono">{{FAILED_ISSUE_TX}}</td></tr>
+  <tr><td>6b</td><td>Account 2 revokes active <code>...-0001</code></td><td class="bad">Reverted: NotInstitution; status still Active</td><td class="mono">{{FAILED_REVOKE_TX}}</td></tr>
+  <tr><td>7</td><td>Institution revokes <code>...-0001</code>; verify original data</td><td class="bad">REVOKED; hash still matches; history shows issue and revoke</td><td class="mono">{{REVOKE_TX}}</td></tr>
+  <tr><td>8a</td><td>Issue <code>...-0002</code>; QR generate, scan, <code>verifyByQRCode</code></td><td class="ok">QR resolved to <code>...-0002</code>: valid</td><td class="mono">{{ISSUE2_TX}}</td></tr>
+  <tr><td>8b</td><td>Paid verification of <code>...-0002</code> from Account 2</td><td>0.0001 ETH forwarded to institution; event logged</td><td class="mono">{{PAID_TX}}</td></tr>
+</table>
+<div class="grid3">
+  {{IMG:verify-authentic.png|Figure 3. Original data: AUTHENTIC AND VALID, all six checks pass.}}
+  {{IMG:verify-tampered.png|Figure 4. GPA changed to 3.92: TAMPERED, computed hash differs.}}
+  {{IMG:verify-revoked.png|Figure 5. After revocation: REVOKED, hash still matches.}}
+</div>
+{{IMGW:access-denied.png|Figure 6. Unauthorized wallet (Account 2): issue and revoke rejected with NotInstitution, failed transactions recorded.}}
+
+<h2>7. Example Transactions</h2>
+<table class="t">
+  <tr><th style="width:24%">Action</th><th style="width:18%">From</th><th>Transaction hash</th><th style="width:11%">Gas used</th></tr>
+  <tr><td>Contract creation</td><td>Account 1</td><td class="mono">{{DEPLOY_TX}}</td><td>{{DEPLOY_GAS}}</td></tr>
+  <tr><td>issueCredential <code>-0001</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{ISSUE_TX}}</td><td>{{ISSUE_GAS}}</td></tr>
+  <tr><td>issueCredential (reverted)</td><td>Account 2</td><td class="mono">{{FAILED_ISSUE_TX}}</td><td>{{FAILED_ISSUE_GAS}}</td></tr>
+  <tr><td>revokeCredential (reverted)</td><td>Account 2</td><td class="mono">{{FAILED_REVOKE_TX}}</td><td>{{FAILED_REVOKE_GAS}}</td></tr>
+  <tr><td>revokeCredential <code>-0001</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{REVOKE_TX}}</td><td>{{REVOKE_GAS}}</td></tr>
+  <tr><td>issueCredential <code>-0002</code></td><td>Account 1 (via EIP-7702)</td><td class="mono">{{ISSUE2_TX}}</td><td>{{ISSUE2_GAS}}</td></tr>
+  <tr><td>requestVerification</td><td>Account 2</td><td class="mono">{{PAID_TX}}</td><td>{{PAID_GAS}}</td></tr>
+</table>
+<p>Verification itself (steps 3, 4, 5 and the QR check) is a free <code>eth_call</code>: it costs no gas and leaves no trace,
+which is the normal mode for an employer. The paid <code>requestVerification</code> is used only when a permanent,
+timestamped audit record of the check is wanted.</p>
+<p><b>Observation (EIP-7702).</b> During the demo MetaMask upgraded the institution account to a "smart account": the
+first issue transaction carried an EIP-7702 authorization that delegates <code>0xCdb2...4a78</code> to MetaMask's
+delegator code, and later institution transactions were routed through MetaMask's delegation manager
+(<code>0xdb9B...7dB3</code>), which then calls our contract from the institution's own address. The contract therefore
+still sees <code>msg.sender</code> = institution, <code>onlyInstitution</code> passes and the stored <code>issuer</code> is
+correct (Figure 2), but on Etherscan these calls appear as internal transactions with extra gas for the routing.
+Account 2's transactions went directly to the contract.</p>
+
+<h2>8. Security Analysis</h2>
+<ul>
+  <li><b>Integrity and tamper detection.</b> keccak256 is collision- and second-preimage-resistant, so a holder cannot
+  find different data that matches the stored hash. Any edited field yields a mismatch (scenario 4). Records are
+  append-only: the contract has no function that edits a hash or deletes a credential.</li>
+  <li><b>Authenticity.</b> Only the <code>immutable</code> institution address can write, and every record carries an
+  ECDSA signature by that same key, checked on-chain at issue time and re-checkable by any verifier. A forged record
+  would require the institution's private key.</li>
+  <li><b>Trust assumption / key compromise.</b> The system proves that the institution's wallet issued a record, not
+  that its content is true. If the key is stolen, an attacker can issue or revoke credentials, and because the address
+  is fixed, recovery needs a new deployment. A multisig (e.g. Safe) or hardware wallet for the registrar, and a key
+  rotation function, would reduce this risk.</li>
+  <li><b>Privacy and low-entropy data.</b> No personal data is on-chain, but <code>instCode</code> is public, so the
+  salt separates groups rather than hiding data. Fields such as GPA, degree and date have few possible values, so an
+  attacker who already knows a student's name and ID could brute-force the rest of a preimage. A per-credential
+  random secret (nonce) kept in the holder's file would make the hash hiding. Holder addresses and issue/revoke times
+  are public and linkable; the QR code contains only the institution name and credential ID.</li>
+  <li><b>Replay and signature misuse.</b> The signature covers a hash that already binds <code>instCode</code> and the
+  credential ID, so it cannot be moved to another ID or to another group's contract. High-<i>s</i> signatures are
+  rejected (malleability). A stricter design would sign EIP-712 typed data that also includes the chain ID and
+  contract address.</li>
+  <li><b>Revocation semantics.</b> Revocation is permanent and a revoked ID cannot be re-issued, so a verifier can
+  always see that a credential was withdrawn and when. Revocation reasons are not recorded on-chain.</li>
+  <li><b>Fee handling.</b> <code>requestVerification</code> requires the exact fee, updates state and emits the event
+  before forwarding ETH with <code>call</code> (checks-effects-interactions), so no balance is left in the contract and
+  re-entrancy cannot affect stored credentials. A failed transfer reverts the whole request.</li>
+  <li><b>Denial of service and cost.</b> Unbounded string IDs are paid for by the institution only; reads are free.
+  <code>getAllCredentialIds</code> grows with the number of credentials and is meant for the demo, not for production
+  use at scale, where events or pagination should be used instead.</li>
+  <li><b>Smart-account wallets.</b> With EIP-7702 an EOA can carry delegated code, so "the institution address"
+  may execute through a wallet's delegation framework (as observed in Section 7). Authorization still rests on
+  <code>msg.sender</code> and on an ECDSA signature by the institution key, so the checks hold, but the institution's
+  security now also depends on the delegate contract it authorized.</li>
+  <li><b>Frontend trust.</b> The page loads ethers.js and the QR libraries from public CDNs; a production deployment
+  should pin them with Subresource Integrity or bundle them, because a compromised script could show a false verdict.
+  Verifiers can always cross-check on Etherscan, which is independent of our page.</li>
+</ul>
+
+<h2>9. Conclusion</h2>
+<p>The system lets a registrar publish a privacy-preserving, signed fingerprint of each credential and lets anyone
+verify authenticity, validity and integrity in seconds, with revocation that keeps a full public history. The Group 8
+parameters (<code>5c20fe92</code>, <code>KFUPM-5c20fe92</code>, Software Engineering) are enforced by the contract's
+constructor, embedded in every hash and visible on Sepolia. Both optional extensions are implemented: QR-code lookup
+resolved on-chain, and a verification fee transferred to the institution. Setup instructions are in
+<code>README.md</code> and <code>docs/DEPLOYMENT.md</code> of the repository.</p>
+
+</body>
+</html>
